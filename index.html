@@ -44,7 +44,7 @@
 // principal, quieta, y no se puede tocar nada ni se guarda nada en el iPhone.
 // Abierta desde el icono del inicio: la primera vez sale la roja "Falta tu Excel"
 // con las tres casillas desactivadas.
-(function () { const ENTREGA = "2026-12-04-PLUS-V1-2";
+(function () { const ENTREGA = "2026-12-08-PLUS-V1-3";
   let instalada = false;
   try { instalada = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches; } catch (e) {}
   window.SOLO_VISTA = !instalada && !window.claude;
@@ -598,7 +598,7 @@ dialog#ajustes.oculta-ya, dialog#ajustes.oculta-ya::backdrop{opacity:0 !importan
    el velo de la ventana, que es transparente: entonces cogeria el gris del fondo. Ahora el velo tiene como color
    el azul oscuro de la cabecera, pero ese color no se pinta (se recorta a una caja de tamano cero), asi que se
    ve exactamente igual que antes. Sin fundido (era un velo transparente: su fundido no se veia). */
-dialog#ajustes::backdrop, #instrucciones::backdrop{background-color:#1E2530;background-clip:content-box;box-sizing:border-box;padding:0 100vw 100vh 0}
+dialog#ajustes::backdrop, #instrucciones::backdrop{background-color:#1E2530;background-clip:content-box;box-sizing:border-box;padding:0 9999px 9999px 0}
 dialog#ajustes[open]::backdrop, #instrucciones[open]::backdrop{animation:none}
 #visor.saliendo{display:flex;opacity:0;transition:opacity .2s ease-in;pointer-events:none}
 .visor-cab{flex-wrap:wrap;align-items:center}
@@ -824,7 +824,7 @@ dialog#ajustes[data-modo="falta"] #precioUso, dialog#ajustes[data-modo="falta"] 
 #anadir .an-hecho-caja h3{margin:0 0 10px;color:#2F7D32;font-family:var(--titulo);font-weight:800;font-size:19px;white-space:nowrap}
 #anadir .an-hecho-caja h3.an-hecho-mal{color:#B3261E}
 #anadir .an-hecho-caja p{margin:0 0 14px;text-align:left;font-size:var(--an-fs);line-height:1.4}
-#anadir .an-hecho-caja .boton{margin:6px 0}
+#anadir .an-hecho-caja .boton{margin:6px 0;text-align:center;justify-content:center}
 #anadir .an-ahora-no{background:none;border:0;color:var(--suave);font:inherit;font-size:var(--an-fs);padding:12px 0 4px;cursor:pointer;width:100%}
 #anadir :focus-visible{outline:none}
 
@@ -988,7 +988,7 @@ html.plus-bloqueado body{overflow:hidden}
     <label class="interruptor interruptor-2 interruptor-fotos"><span>Decir comentario en fotos</span><input type="checkbox" id="vozFotos"></label>
     <label class="interruptor interruptor-2 interruptor-voz"><span>Voz en ubicaciones y artículos</span><input type="checkbox" id="conVoz"></label>
     <label class="interruptor interruptor-2 interruptor-faceid"><span>Pedir Face ID al abrir</span><input type="checkbox" id="faceId"></label>
-    <p class="suave version-app" style="text-align:center;font-size:13px;margin:12px 0 0">Localizador Plus+ V1.2 · iPhone</p>
+    <p class="suave version-app" style="text-align:center;font-size:13px;margin:12px 0 0">Localizador Plus+ V1.3 · iPhone</p>
     <div class="fila-volver">
       <button class="boton verde" id="cerrarAjustes">Volver</button>
       <button class="boton burdeos" id="seguirInstr" type="button">Seguir</button>
@@ -1019,7 +1019,7 @@ html.plus-bloqueado body{overflow:hidden}
       <li><span class="col">📍</span><div><b>Dónde lo guardas</b>Elige la zona y la ubicación. Si es un sitio nuevo, al final de la lista: «Nueva ubicación…».</div></li>
       <li><span class="col">Aa</span><div><b>Qué es</b>Escribe el nombre. La app te propone el precio y el uso; los puedes cambiar.</div></li>
       <li><span class="col puntos"><span class="p1">●</span><span class="p2">●</span><span class="p3">●</span></span><div><b>Colores de esta ventana</b>Rojo clarito: falta por poner. Verde: ya está. Si pulsas Guardar y falta algo, se pone en rojo y no se guarda.</div></li>
-      <li><span class="col">✓</span><div><b>Guardar</b>En el ordenador va a las hojas 1 y 2 de tu Excel. En el iPhone pulsa «Enviar a Google Drive»: pasa al Excel al abrir la app en el ordenador.</div></li>
+      <li><span class="col">✓</span><div><b>Guardar</b>En el ordenador va a las hojas 1 y 2 de tu Excel. En el iPhone va solo a tu hoja de Google, y tu Excel lo mete al abrirlo en el ordenador.</div></li>
     </ol>
     <div class="fila-instr">
       <button class="boton verde" type="button" id="cerrarInstr">Volver</button>
@@ -4621,10 +4621,25 @@ function plusSustituirAlEscribir(c, activo) {
 }
 // ---------- articulos pendientes (añadidos en el iPhone, aun no en el Excel) ----------
 function plusPendientes() { try { return JSON.parse(localStorage.getItem("lpmas-pendientes") || "[]") || []; } catch (e) { return []; } }
-function plusGuardarPendientes(l) { try { localStorage.setItem("lpmas-pendientes", JSON.stringify(l)); } catch (e) {} }
+function plusGuardarPendientes(l) { try { localStorage.setItem("lpmas-pendientes", JSON.stringify(l)); } catch (e) {} try { plusSincronizarAnadir(l); } catch (e) {} }
+// (V1.3) un pendiente que aún no ha salido a Google se puede cambiar o quitar: su cambio «anadir» va con él
+function plusSincronizarAnadir(l) {
+  if (PLUS_PC || typeof plusCambios !== "function") return;
+  const lc = plusCambios(); let cambia = false;
+  const quedan = lc.filter(x => {
+    if (x.que !== "anadir" || x.subido) return true;
+    const p = l.find(q => q.gid === x.id);
+    if (!p) { cambia = true; return false; }
+    if (p.zona !== x.zona || (p.ubic || "") !== x.ubic || p.articulo !== x.articulo) { x.zona = p.zona; x.ubic = p.ubic || ""; x.articulo = p.articulo; cambia = true; }
+    return true;
+  });
+  if (cambia) plusGuardarCambios(quedan);
+}
 function plusEsPendiente(c, art) {
   const z = plusZona(c), u = plusUbic(c);
-  return plusPendientes().some(p => plusN(p.zona) === plusN(z) && plusN(p.ubic) === plusN(u) && plusN(p.articulo) === plusN(art));
+  // (V1.3) cuando tu Excel ya lo ha metido («aplicado» en tu hoja de Google), deja de poner «pendiente»
+  const aplicados = new Set(plusCambios().filter(x => x.aplicado).map(x => x.id));
+  return plusPendientes().some(p => plusN(p.zona) === plusN(z) && plusN(p.ubic) === plusN(u) && plusN(p.articulo) === plusN(art) && !(p.gid && aplicados.has(p.gid)));
 }
 // se meten en la lista de sitios (sin tocar la copia guardada del Excel)
 function plusConPendientes(sitios) {
@@ -4652,7 +4667,8 @@ function plusQuitarPendientesYaEnExcel(sitios, info) {
   const pend = plusPendientes(); if (!pend.length) return;
   const esta = p => (sitios || []).some(s => plusN(s.zona || s.nombre) === plusN(p.zona) &&
     (p.ubic ? plusN(s.nombre) === plusN(p.ubic) : plusN(s.nombre) === plusN(p.zona)) && (s.items || []).some(a => plusN(a) === plusN(p.articulo)));
-  plusGuardarPendientes(pend.filter(p => !esta(p)));
+  const hecho = new Set(plusQuitados());   // (V1.3) su «anadir» ya lo metió tu Excel y este Excel es posterior
+  plusGuardarPendientes(pend.filter(p => !esta(p) && !(p.gid && hecho.has(String(p.gid)))));
   plusPintarEnviar();
 }
 
@@ -4950,7 +4966,7 @@ function pintarNecesidad(consulta, grupos) {
 function plusPintarEnviar() {
   const b = document.getElementById("enviarPend"); if (!b) return;
   const n = plusPendientes().filter(p => !p.enviado).length;
-  b.classList.toggle("oculto", PLUS_PC || !n);
+  b.classList.add("oculto");   // (V1.3) ya no hace falta: lo nuevo va solo a tu hoja de Google
   b.textContent = n === 1 ? "Enviar a Google Drive el artículo pendiente" : `Enviar a Google Drive los ${n} artículos pendientes`;
 }
 function plusCerrarAjustesY(despues) {
@@ -5186,19 +5202,46 @@ async function plusLeerExcelDelOrdenador() {
       } finally { $("anGuardar").disabled = $("anOtro").disabled = false; }
       return;
     }
-    // iPhone: se guarda aqui como pendiente y se ve al momento
+    // iPhone (V1.3): se ve al momento y va solo a tu hoja de Google; tu Excel lo mete al abrirlo en el ordenador
     const l = plusPendientes(); l.push({ ...d, fecha: new Date().toISOString(), enviado: false }); plusGuardarPendientes(l);
+    if (!plusEnlace()) await plusPedirEnlace();
+    plusPendientesAGoogle();
     try { usarDatos(_plusCopiaSitios(), infoExcel); } catch (e) {}
     plusPintarEnviar();
+    if (plusEnlace()) plusSubirCambios();
     if (otro) { otraVez(d); return; }
-    hecho("✓ Guardado en el iPhone", `${d.articulo} ya sale en la app. Para que llegue a tu Excel del ordenador, pulsa:`, [
-      el("button", { class: "boton azulplus", on: async () => { await plusEnviarDrive(); alInicio(); } }, "Enviar a Google Drive"),
-      el("button", { class: "an-ahora-no", on: alInicio }, "Ahora no (queda pendiente)")]);
+    hecho("✓ Guardado", plusEnlace() ? `${d.articulo} ya sale en la app. Va solo a tu Excel: lo mete la próxima vez que lo abras en el ordenador.`
+      : `${d.articulo} ya sale en la app. Para que llegue a tu Excel falta el enlace de tu hoja de Google: te lo pedirá la próxima vez que guardes algo.`,
+      [el("button", { class: "boton verde", on: alInicio }, "Aceptar")]);
   };
   $("anGuardar").addEventListener("click", () => guardarArt(false));
   $("anOtro").addEventListener("click", () => guardarArt(true));
   function proponerSiHaceFalta() { if (!prop.textContent || propuestoPara !== limpiarNombre(art.value)) proponer(); }
 })();
+// (V1.3) cada artículo añadido en el iPhone se apunta también como cambio «anadir» para tu hoja de Google
+function plusPendientesAGoogle() {
+  if (PLUS_PC) return;
+  const l = plusPendientes(); let hay = false;
+  const hay0 = new Set(plusCambios().map(x => x.id).concat(plusQuitados()));
+  for (const p of l) {
+    if (p.enviado) { p.enviado = false; hay = true; }   // lo de Google Drive ya no se usa: va por tu hoja de Google
+    if (p.gid && hay0.has(p.gid)) continue;
+    const c = plusNuevoCambio({ que: "anadir", zona: p.zona, ubic: p.ubic || "", articulo: p.articulo,
+      p2: p.vp ? null : (p.p2 ?? null), pn: p.vp ? null : (p.pn ?? null), vp: !!p.vp, uso: p.uso || "" });
+    const lc = plusCambios(); lc.push(c); plusGuardarCambios(lc);
+    if (plusCambios().some(x => x.id === c.id)) { p.gid = c.id; hay = true; }
+  }
+  if (hay) plusGuardarPendientes(l);
+}
+// (V1.3) ¿tu hoja de Google tiene ya el código V1.3 (sabe guardar artículos nuevos)?
+async function plusGoogleSabeAnadir(url) {
+  try { if (localStorage.getItem("lpmas-google-v13") === url) return true; } catch (e) {}
+  try {
+    const j = await plusPedir(url + "?accion=lista&t=" + Date.now());
+    if (j && j.ok && Number(j.version) >= 13) { try { localStorage.setItem("lpmas-google-v13", url); } catch (e) {} return true; }
+  } catch (e) {}
+  return false;
+}
 // los sitios tal y como vienen del Excel (sin los pendientes), para volver a pintarlos
 function _plusCopiaSitios() { return window.__plusSitiosExcel || []; }
 
@@ -5208,7 +5251,7 @@ async function plusEnviarDrive() {
   if (!sin.length) return;
   const f = new Date(), dd = n => String(n).padStart(2, "0");
   const nombre = `Plus+ pendientes iPhone ${f.getFullYear()}-${dd(f.getMonth() + 1)}-${dd(f.getDate())} ${dd(f.getHours())}-${dd(f.getMinutes())}-${dd(f.getSeconds())}.json`;
-  const texto = JSON.stringify({ app: "Localizador Plus+", version: "V1.2", articulos: sin.map(({ enviado, ...x }) => x) }, null, 1);
+  const texto = JSON.stringify({ app: "Localizador Plus+", version: "V1.3", articulos: sin.map(({ enviado, ...x }) => x) }, null, 1);
   let ok = false;
   try {
     const archivo = new File([texto], nombre, { type: "application/json" });
@@ -5261,7 +5304,10 @@ const PLUS_ENLACE = "lpmas-enlace-google";
 function plusCambios() { try { return JSON.parse(localStorage.getItem("lpmas-cambios") || "[]") || []; } catch (e) { return []; } }
 function plusGuardarCambios(l) { try { localStorage.setItem("lpmas-cambios", JSON.stringify(l)); } catch (e) {} }
 function plusEnlace() { try { return localStorage.getItem(PLUS_ENLACE) || ""; } catch (e) { return ""; } }
-const plusEnlaceBueno = u => /^https:\/\/script\.google\.com\/macros\/s\/[^/?#\s]+\/exec$/.test(String(u || "").trim());
+// (V1.3) el enlace se acepta copiado de cualquier forma (con /u/1/, con espacios o con ?… al final) y se deja limpio
+const plusEnlaceLimpio = u => { const m = String(u || "").replace(/\s+/g, "").match(/^(?:https?:\/\/)?script\.google\.com\/(?:a\/macros\/([^/?#]+)|macros(?:\/u\/\d+)?)\/s\/([^/?#]+)\/exec(?:[?#].*)?$/i);
+  return m ? (m[1] ? "https://script.google.com/a/macros/" + m[1] + "/s/" + m[2] + "/exec" : "https://script.google.com/macros/s/" + m[2] + "/exec") : ""; };
+const plusEnlaceBueno = u => !!plusEnlaceLimpio(u) && plusEnlaceLimpio(u) === String(u || "").trim();
 function plusCambioSinExcel(c, a, que) {
   const k = plusClave(plusZona(c), plusUbic(c), a);
   const k0 = typeof plusAlias !== "undefined" && plusAlias.get(k);
@@ -5343,9 +5389,10 @@ function plusQuitarCambiosYaEnExcel(precios) {
 // pide el enlace (solo la primera vez) y comprueba que funciona
 async function plusPedirEnlace() {
   const t = window.prompt("Para que el cambio llegue a tu Excel, pega aquí el enlace de tu hoja de Google (te lo explica la guía).\n\nSi todavía no lo tienes, pulsa Cancelar: el cambio queda guardado en el iPhone.", "");
-  const u = String(t || "").trim();
-  if (!u) return "";
-  if (!plusEnlaceBueno(u)) { window.alert("Ese enlace no es el de tu hoja de Google. Tiene que empezar por https://script.google.com/macros/s/ y terminar en /exec."); return ""; }
+  const u0 = String(t || "").trim();
+  if (!u0) return "";
+  const u = plusEnlaceLimpio(u0);
+  if (!plusEnlaceBueno(u)) { window.alert("Ese enlace no es el de tu hoja de Google.\n\nEl bueno está en tu hoja de Google: Extensiones → Apps Script → Implementar → Gestionar implementaciones → «URL de la aplicación web» (termina en /exec). Cópialo entero y pégalo aquí."); return ""; }
   let va = false;
   try { const j = await plusPedir(u + "?accion=lista&t=" + Date.now()); va = !!(j && j.ok); } catch (e) {}
   if (!va && navigator.onLine !== false) { window.alert("No he podido entrar en tu hoja de Google con ese enlace. Comprueba que el enlace está bien copiado."); return ""; }
@@ -5453,7 +5500,7 @@ if (PLUS_SERVIDOR) setTimeout(async () => { await plusMirarGoogle(); plusMirarDr
 // iPhone: todo va a tu hoja de Google y el Excel del ordenador lo trae al abrirlo (como el lápiz).
 // Ordenador: se escribe directamente en tu Excel (programa del ordenador). Los préstamos no van al Excel.
 // ================================================================
-const PLUS_ESTRUCTURA = new Set(["quitar", "mover", "renombrar", "movercajon", "foto"]);
+const PLUS_ESTRUCTURA = new Set(["quitar", "mover", "renombrar", "movercajon", "foto", "anadir"]);
 const PLUS_DESHACER_MS = 10000;
 const plusIdNuevo = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
 const plusDonde = (z, u) => u ? `${z} · ${u}` : z;
@@ -5531,6 +5578,7 @@ function plusAplicarEn(lista, x) {
 // ¿el Excel que se carga ya lo tiene?
 function plusYaEnSitios(x, sitios) {
   const tiene = (z, u, a) => plusSitiosDe(sitios, z, u).some(s => (s.items || []).some(b => plusN(b) === plusN(a)));
+  if (x.que === "anadir") return tiene(x.zona, x.ubic, x.articulo);   // (V1.3) el Excel cargado ya lo tiene
   if (x.que === "quitar") return !tiene(x.zona, x.ubic, x.articulo);
   if (x.que === "mover") return !tiene(x.zona, x.ubic, x.articulo) && tiene(x.zona2, x.ubic2, x.articulo);
   if (x.que === "renombrar") return !tiene(x.zona, x.ubic, x.articulo) && tiene(x.zona, x.ubic, x.nuevo);
@@ -5570,8 +5618,11 @@ async function plusPedirLargo(url, cuerpo, ms) {
 }
 window.plusSubirAhora = async function () {
   const url = plusEnlace(); if (!url) return false;
+  plusPendientesAGoogle();
   const ahora = Date.now();
-  const sin = plusCambios().filter(x => !x.subido && !x.pc && !(x.espera > ahora)); if (!sin.length) return true;
+  let sin = plusCambios().filter(x => !x.subido && !x.pc && !(x.espera > ahora)); if (!sin.length) return true;
+  // (V1.3) los artículos nuevos solo se mandan si tu hoja de Google ya tiene el código nuevo (si no, esperan en el iPhone)
+  if (sin.some(x => x.que === "anadir") && !(await plusGoogleSabeAnadir(url))) { sin = sin.filter(x => x.que !== "anadir"); if (!sin.length) return false; }
   const sinFoto = sin.filter(x => x.que !== "foto"), fotos = sin.filter(x => x.que === "foto");
   const limpio = ({ subido, espera, aplicado, aplicadoVisto, arts, ...x }) => x;
   const marcar = ids => {
@@ -5798,9 +5849,11 @@ const plusAviso = () => el("p", { class: "plus-aviso" });
 function plusPendienteDe(c, a) {
   const z = plusZona(c), u = plusUbic(c), l = plusPendientes();
   const i = l.findIndex(p => plusN(p.zona) === plusN(z) && plusN(p.ubic) === plusN(u) && plusN(p.articulo) === plusN(a));
+  // (V1.3) si ya está en tu hoja de Google, se cambia como uno del Excel (el Excel lo hace después de añadirlo)
+  if (i >= 0 && l[i].gid && plusCambios().some(x => x.id === l[i].gid && x.subido)) return null;
   return i >= 0 ? { lista: l, i, p: l[i] } : null;
 }
-const PLUS_AUN_NO = "Este artículo todavía no ha llegado a tu Excel (lo mandaste por Google Drive). Cuando llegue, ya lo podrás cambiar aquí.";
+const PLUS_AUN_NO = "Este artículo todavía no ha llegado a tu Excel. Cuando llegue, ya lo podrás cambiar aquí.";
 
 // --- prestar ---
 function plusFormPrestar(li, c, a) {
@@ -6083,7 +6136,9 @@ if (PLUS_PC && PLUS_SERVIDOR) {
   });
   if (!pant) return;
   const msg = $("pfiMsg");
+  let pidiendo = 0;   // (V1.3) Face ID ya está preguntando (desde cuándo): no se pide otra vez enseguida
   $("pfiEntrar").addEventListener("click", async () => {
+    if (pidiendo && Date.now() - pidiendo < 2500) return;
     msg.textContent = "";
     try {
       const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)),
@@ -6091,6 +6146,14 @@ if (PLUS_PC && PLUS_SERVIDOR) {
       if (a) desbloquear();
     } catch (e) { msg.textContent = "No se ha podido. Pulsa otra vez «Entrar con Face ID»."; }
   });
+  // (V1.3) al abrir, Face ID sale solo, sin pulsar el botón (si el iPhone no lo deja, queda el botón)
+  const solo = () => { if (pidiendo || !id() || !document.documentElement.classList.contains("plus-bloqueado")) return;
+    pidiendo = Date.now();
+    navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type: "public-key", id: deB64(id()) }], userVerification: "required", timeout: 60000 } })
+      .then(a => { if (a) desbloquear(); }).catch(() => {}).finally(() => { pidiendo = 0; }); };
+  setTimeout(solo, 300);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(solo, 300); });
   // sin Face ID apuntado o sin datos (ventana roja «Falta tu Excel»): no se pide
   if (!id()) desbloquear();
   const mirar = () => { if (document.body.classList.contains("en-falta")) desbloquear(); };
