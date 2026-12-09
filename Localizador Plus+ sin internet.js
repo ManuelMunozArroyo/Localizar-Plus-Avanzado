@@ -1,10 +1,10 @@
-// Localizador Plus+ V1.2 · iPhone: funciona sin internet. Nombres propios (lpmas-) para no chocar con la V2 (locplus-).
+// Localizador Plus+ V1.4 · iPhone: funciona sin internet. Nombres propios (lpmas-) para no chocar con la V2 (locplus-).
 // La primera vez que se abre con internet guarda en el iPhone la app (index.html),
 // las 10 pantallas de arranque y las letras. Despues se abre desde lo guardado,
 // aunque no haya internet ni funcione la pagina. Si hay internet, baja en segundo
 // plano la version nueva y se ve la siguiente vez que se abre la app.
 // REGLA: en cada entrega nueva del iPhone, cambiar VERSION (por ejemplo "N-51").
-const VERSION = "PLUS-V1-3";
+const VERSION = "PLUS-V1-4";
 const CAJA = "lpmas-" + VERSION;
 const APP = new URL("index.html", self.registration.scope).href;
 const ARRANQUES = ["960x2079", "750x1334", "828x1792", "1125x2436", "1170x2532", "1179x2556", "1206x2622", "1284x2778", "1290x2796", "1320x2868"]
