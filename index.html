@@ -918,7 +918,7 @@ body.en-precio-uso:has(#pararVoz:not(.oculto)) main{padding-bottom:134px}
 /* «Guardar y añadir otro»: encima de Volver y Guardar, igual de alto y con la misma letra */
 #anadir #anOtro{flex:none;width:100%;box-sizing:border-box;margin:8px 0 0;padding:0;height:var(--an-boton-alto,auto);font-size:var(--an-boton-fs,20px);display:flex;align-items:center;justify-content:center;background:#fff;color:#2B5FB0;border:3px solid #2B5FB0}
 #anadir .an-prop.an-prop-ok{color:#2F7D32;font-style:normal;font-weight:700}
-/* (V1.4) «Aviso de cambios, actualizar Excel»: renglón rojo dentro del cuadro azul, que parpadea */
+/* (V1.4) «Avisar si hay cambios pendientes»: renglón rojo dentro del cuadro azul, que parpadea */
 #cargar .aviso-cambios{display:block;color:#C62828;font-weight:800;font-size:15px;line-height:1.2;margin-top:4px}
 @keyframes plusAvisoParpadeo{0%,100%{background-color:#9FD3F5}50%{background-color:#E3F2FD}}
 #cargar.azulclaro.aviso-parpadea{animation:plusAvisoParpadeo 1.2s ease-in-out infinite}
@@ -976,7 +976,7 @@ body.en-precio-uso:has(#pararVoz:not(.oculto)) main{padding-bottom:134px}
     <label class="interruptor interruptor-zoom"><span>Activar modo zoom</span><input type="checkbox" id="pellizco"></label>
     <label class="interruptor interruptor-2 interruptor-fotos"><span>Decir comentario en fotos</span><input type="checkbox" id="vozFotos"></label>
     <label class="interruptor interruptor-2 interruptor-voz"><span>Voz en ubicaciones y artículos</span><input type="checkbox" id="conVoz"></label>
-    <label class="interruptor interruptor-2 interruptor-aviso"><span>Aviso de cambios, actualizar Excel</span><input type="checkbox" id="avisoCambios"></label>
+    <label class="interruptor interruptor-2 interruptor-aviso"><span>Avisar si hay cambios pendientes</span><input type="checkbox" id="avisoCambios"></label>
     <p class="suave version-app" style="text-align:center;font-size:13px;margin:12px 0 0">Localizador Plus+ V1.4 · iPhone</p>
     <div class="fila-volver">
       <button class="boton verde" id="cerrarAjustes">Volver</button>
@@ -5339,7 +5339,11 @@ async function plusBajarCambios() {
     const g = new Map(j.cambios.map(x => [String(x.id), x]));
     const quitados = new Set(plusQuitados());
     const l = plusCambios();
-    for (const x of l) { const y = g.get(String(x.id)); if (y && y.estado === "aplicado" && !x.aplicado) { x.aplicado = true; x.aplicadoVisto = Date.now(); } }
+    for (const x of l) { const y = g.get(String(x.id)); if (!y || y.estado !== "aplicado") continue;
+      // (V1.4) la hora real en que tu Excel se trajo el cambio (la da Google), 1 minuto antes por si acaso:
+      // así un Excel guardado después lo tiene, fotos incluidas. Sin esa hora (Google viejo), como antes.
+      const en = Number(y.aplicadoEn) > 0 ? Number(y.aplicadoEn) - 60000 : 0;
+      if (!x.aplicado) { x.aplicado = true; x.aplicadoVisto = en || Date.now(); } else if (en && !(x.aplicadoVisto <= en)) x.aplicadoVisto = en; }
     for (const y of j.cambios) {
       if ((y.que !== "precio" && y.que !== "uso") || y.estado === "aplicado" || quitados.has(String(y.id)) || l.some(x => String(x.id) === String(y.id))) continue;
       l.push({ id: String(y.id), fecha: y.fecha, zona: y.zona, ubic: y.ubic || "", articulo: y.articulo, que: y.que === "uso" ? "uso" : "precio",
@@ -5485,7 +5489,9 @@ if (PLUS_SERVIDOR) setTimeout(async () => { await plusMirarGoogle(); plusMirarDr
 //  - «Deshacer» durante 10 segundos (hasta que se va, no se manda nada).
 //  - «Cambiar foto» dentro de la foto del cajón (cámara o fotos).
 //  - «Guardar y añadir otro» en «Añadir artículo» (va en el bloque de Añadir).
-//  - (V1.4) «Pedir Face ID al abrir» quitado; en su sitio, «Aviso de cambios, actualizar Excel».
+//  - (V1.4) «Pedir Face ID al abrir» quitado; en su sitio, «Avisar si hay cambios pendientes»
+//    (en rojo dentro del cuadro azul: «2 cambios realizados en el iPhone»).
+//  - (V1.4, arreglo) las fotos ya pasadas al Excel dejan de salir como pendientes al cargar el Excel.
 // iPhone: todo va a tu hoja de Google y el Excel del ordenador lo trae al abrirlo (como el lápiz).
 // Ordenador: se escribe directamente en tu Excel (programa del ordenador). Los préstamos no van al Excel.
 // ================================================================
@@ -5645,7 +5651,11 @@ window.plusBajarCambios = async function () {
     const g = new Map(j.cambios.map(x => [String(x.id), x]));
     const quitados = new Set(plusQuitados());
     const l = plusCambios();
-    for (const x of l) { const y = g.get(String(x.id)); if (y && y.estado === "aplicado" && !x.aplicado) { x.aplicado = true; x.aplicadoVisto = Date.now(); } }
+    for (const x of l) { const y = g.get(String(x.id)); if (!y || y.estado !== "aplicado") continue;
+      // (V1.4) la hora real en que tu Excel se trajo el cambio (la da Google), 1 minuto antes por si acaso:
+      // así un Excel guardado después lo tiene, fotos incluidas. Sin esa hora (Google viejo), como antes.
+      const en = Number(y.aplicadoEn) > 0 ? Number(y.aplicadoEn) - 60000 : 0;
+      if (!x.aplicado) { x.aplicado = true; x.aplicadoVisto = en || Date.now(); } else if (en && !(x.aplicadoVisto <= en)) x.aplicadoVisto = en; }
     if (!PLUS_PC) for (const y of j.cambios) {
       if (y.que !== "precio" && y.que !== "uso") continue;
       if (y.estado === "aplicado" || quitados.has(String(y.id)) || l.some(x => String(x.id) === String(y.id))) continue;
@@ -6096,7 +6106,7 @@ if (PLUS_PC && PLUS_SERVIDOR) {
   });
 })();
 
-// ---------- (V1.4) Aviso de cambios, actualizar Excel (solo iPhone) ----------
+// ---------- (V1.4) Avisar si hay cambios pendientes (solo iPhone) ----------
 // Con la casilla marcada, si en el iPhone hay cambios que todavía no están en el Excel cargado
 // (los de «Cambiado en el iPhone» y los «pendiente»), el cuadro azul «Cargar Excel» parpadea y
 // dice en rojo cuántos son. Sin la casilla, no sale nada. Lo prestado no cuenta (no va al Excel).
@@ -6126,7 +6136,7 @@ if (PLUS_PC && PLUS_SERVIDOR) {
     antes = n;
     bt.classList.toggle("aviso-parpadea", n > 0);
     if (n > 0) {
-      linea.textContent = n === 1 ? "1 cambio sin cargar" : n + " cambios sin cargar";
+      linea.textContent = n === 1 ? "1 cambio realizado en el iPhone" : n + " cambios realizados en el iPhone";
       if (linea.parentNode !== bt) { const sm = bt.querySelector("small"); if (sm) sm.after(linea); else bt.append(linea); }
     } else linea.remove();
     if (d.open) colocarVentanaExcel();
