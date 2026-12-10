@@ -853,6 +853,12 @@ body.en-precio-uso #atajoTodo{display:none !important}
 .pu-ed-fila{display:flex;gap:10px;margin-top:12px}
 .pu-ed-fila .boton{flex:1 1 0;min-width:0;margin:0;padding:11px 8px;font-size:17px;min-height:0;text-align:center;justify-content:center}
 .pu-msg.pu-msg-ok{color:#2E7D32;font-weight:700}
+/* (V1.5) mientras cambias un precio o un uso no sale la barra de Buscar (ni Volver) */
+body:has(.pu-editor) .abajo, body:has(.pu-editor) #pararVoz{visibility:hidden !important;pointer-events:none !important}
+/* (V1.5) y la cabecera se va hacia arriba con la lista, para dejar sitio al recuadro (la franja de la hora sigue azul oscuro) */
+body:has(.pu-editor) header{position:relative}
+body:has(.pu-editor) main{padding-bottom:70vh !important}   /* (V1.5) sitio debajo para poder subir hasta el último artículo */
+body:has(.pu-editor)::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--barra);z-index:16;pointer-events:none}
 /* V1.1: mientras cambias un precio o un uso, el Volver flotante no tapa los campos (para salir: Cancelar) */
 body.en-precio-uso:has(.pu-editor) #pararVoz{display:none !important}
 /* V1.1: sin el botón amarillo la barra de abajo es más baja: hueco para que Volver no tape el último artículo */
@@ -977,7 +983,7 @@ body.en-precio-uso:has(#pararVoz:not(.oculto)) main{padding-bottom:134px}
     <label class="interruptor interruptor-2 interruptor-fotos"><span>Decir comentario en fotos</span><input type="checkbox" id="vozFotos"></label>
     <label class="interruptor interruptor-2 interruptor-voz"><span>Voz en ubicaciones y artículos</span><input type="checkbox" id="conVoz"></label>
     <label class="interruptor interruptor-2 interruptor-aviso"><span>Avisar si hay cambios pendientes</span><input type="checkbox" id="avisoCambios"></label>
-    <p class="suave version-app" style="text-align:center;font-size:13px;margin:12px 0 0">Localizador Plus+ V1.4 · iPhone</p>
+    <p class="suave version-app" style="text-align:center;font-size:13px;margin:12px 0 0">Localizador Plus+ V1.5 · iPhone</p>
     <div class="fila-volver">
       <button class="boton verde" id="cerrarAjustes">Volver</button>
       <button class="boton burdeos" id="seguirInstr" type="button">Seguir</button>
@@ -998,7 +1004,7 @@ body.en-precio-uso:has(#pararVoz:not(.oculto)) main{padding-bottom:134px}
     </ol>
     <ol class="pag">
       <li><span class="col">€</span><div><b>Precio y uso</b>Menú de las rayitas → «Precio y uso de cada artículo». Pulsa € para ver cuánto vale y Uso para ver para qué sirve.</div></li>
-      <li><span class="col">✎</span><div><b>Lápiz</b>Para cambiar el precio o el uso. En el ordenador abre el Excel en esa casilla. En el iPhone lo cambias ahí mismo y tu Excel lo trae al abrirlo.</div></li>
+      <li><span class="col">✎</span><div><b>Lápiz</b>Para cambiar el precio o el uso. En el ordenador abre el Excel en esa casilla. En el iPhone lo cambias ahí mismo y pasa a tu Excel al abrir el Excel o la app del ordenador.</div></li>
       <li><span class="col">🔍</span><div><b>Buscar</b>Escribe o di el nombre, o lo que necesitas: «no veo», «quiero apretar un tornillo».</div></li>
       <li><span class="col">📷</span><div><b>Cambiar foto</b>Abre la foto del cajón y pulsa «Cambiar foto», abajo. O en el Excel, con su botón. Queda del mismo tamaño que las demás.</div></li>
       <li><span class="col">👆</span><div><b>Dejar el dedo encima</b>De un artículo: prestar, mover, cambiar el nombre o quitar. De un cajón: moverlo todo. Sale «Deshacer» 10 segundos.</div></li>
@@ -1008,7 +1014,7 @@ body.en-precio-uso:has(#pararVoz:not(.oculto)) main{padding-bottom:134px}
       <li><span class="col">📍</span><div><b>Dónde lo guardas</b>Elige la zona y la ubicación. Si es un sitio nuevo, al final de la lista: «Nueva ubicación…».</div></li>
       <li><span class="col">Aa</span><div><b>Qué es</b>Escribe el nombre. La app te propone el precio y el uso; los puedes cambiar.</div></li>
       <li><span class="col puntos"><span class="p1">●</span><span class="p2">●</span><span class="p3">●</span></span><div><b>Colores de esta ventana</b>Rojo clarito: falta por poner. Verde: ya está. Si pulsas Guardar y falta algo, se pone en rojo y no se guarda.</div></li>
-      <li><span class="col">✓</span><div><b>Guardar</b>En el ordenador va a las hojas 1 y 2 de tu Excel. En el iPhone va solo a tu hoja de Google, y tu Excel lo mete al abrirlo en el ordenador.</div></li>
+      <li><span class="col">✓</span><div><b>Guardar</b>En el ordenador va a las hojas 1 y 2 de tu Excel. En el iPhone va solo a tu hoja de Google, y pasa a tu Excel al abrir el Excel o la app del ordenador.</div></li>
     </ol>
     <div class="fila-instr">
       <button class="boton verde" type="button" id="cerrarInstr">Volver</button>
@@ -5240,7 +5246,7 @@ async function plusEnviarDrive() {
   if (!sin.length) return;
   const f = new Date(), dd = n => String(n).padStart(2, "0");
   const nombre = `Plus+ pendientes iPhone ${f.getFullYear()}-${dd(f.getMonth() + 1)}-${dd(f.getDate())} ${dd(f.getHours())}-${dd(f.getMinutes())}-${dd(f.getSeconds())}.json`;
-  const texto = JSON.stringify({ app: "Localizador Plus+", version: "V1.4", articulos: sin.map(({ enviado, ...x }) => x) }, null, 1);
+  const texto = JSON.stringify({ app: "Localizador Plus+", version: "V1.5", articulos: sin.map(({ enviado, ...x }) => x) }, null, 1);
   let ok = false;
   try {
     const archivo = new File([texto], nombre, { type: "application/json" });
@@ -5393,8 +5399,74 @@ async function plusPedirEnlace() {
   try { localStorage.setItem(PLUS_ENLACE, u); } catch (e) {}
   return u;
 }
+// (V1.5, Manuel 10/12/2026) El recuadro de cambiar precio o uso sale SOLO entero encima del teclado
+// (con el nombre del artículo si cabe), y al Guardar o Cancelar el artículo queda en el centro de la
+// pantalla (antes se quedaba escondido arriba, debajo de la cabecera). Si pones el dedo en la pantalla,
+// deja de colocarlo: manda tu dedo.
+let plusEdEsperas = [], plusEdOyendo = null;
+function plusEdParar() {
+  plusEdEsperas.forEach(clearTimeout); plusEdEsperas = [];
+  if (plusEdOyendo) {
+    try { if (window.visualViewport) visualViewport.removeEventListener("resize", plusEdOyendo); } catch (e) {}
+    removeEventListener("touchstart", plusEdParar, true);
+    plusEdOyendo = null;
+  }
+}
+// la parte de la pantalla que se ve: sin la cabecera, sin el teclado y sin la barra de Buscar
+function plusEdVisible() {
+  const vv = window.visualViewport;
+  let arriba = vv ? vv.offsetTop : 0, abajo = vv ? vv.offsetTop + vv.height : innerHeight;
+  const h = document.querySelector("header");
+  if (h) { const r = h.getBoundingClientRect(); if (r.bottom > arriba && r.top <= arriba + 2) arriba = r.bottom; }
+  const b = document.querySelector(".abajo");
+  if (b) {
+    const cs = getComputedStyle(b), r = b.getBoundingClientRect();
+    if (cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.1 && r.height > 0 && r.top < abajo && r.bottom > abajo - 4) abajo = r.top;
+  }
+  return { arriba, abajo };
+}
+function plusEdOir(hacer, tiempos) {
+  plusEdParar();
+  plusEdOyendo = () => hacer();
+  try { if (window.visualViewport) visualViewport.addEventListener("resize", plusEdOyendo); } catch (e) {}
+  addEventListener("touchstart", plusEdParar, true);
+  hacer();
+  for (const ms of tiempos) plusEdEsperas.push(setTimeout(hacer, ms));
+  plusEdEsperas.push(setTimeout(plusEdParar, tiempos[tiempos.length - 1] + 50));
+}
+// al abrir: el recuadro entero, pegado encima del teclado
+function plusEdColocar(bloque, caja) {
+  const fila = bloque.querySelector(".pu-fila") || bloque;
+  const hacer = () => {
+    if (!caja.isConnected || !caja.classList.contains("pu-editor")) return plusEdParar();
+    const { arriba, abajo } = plusEdVisible(), m = 8, sitio = abajo - arriba;
+    const vv = window.visualViewport, conTeclado = vv && vv.height < innerHeight - 120;
+    const rc = caja.getBoundingClientRect();
+    const todo = rc.bottom - fila.getBoundingClientRect().top;      // nombre del artículo + recuadro
+    let d = 0;
+    if (rc.height + 4 > sitio) d = rc.top - 2 - arriba;              // no cabe entero: que se vea desde arriba
+    else if (conTeclado && todo + 2 * m > sitio && todo - 6 <= sitio) d = rc.bottom + 2 - abajo;          // justo: con el nombre (su margen de arriba puede quedar debajo)
+    else if (conTeclado) d = rc.bottom + Math.min(m, (sitio - rc.height) / 2) - abajo;                    // pegado encima del teclado
+    else if (rc.bottom + m > abajo) d = rc.bottom + m - abajo;         // sin teclado todavía: que no quede tapado
+    else if (fila.getBoundingClientRect().top < arriba) d = Math.max(rc.bottom + m - abajo, fila.getBoundingClientRect().top - m - arriba);
+    if (Math.abs(d) > 1) window.scrollBy(0, d);
+  };
+  plusEdOir(hacer, [80, 250, 450, 700, 1000, 1400]);
+}
+// al cerrar (Guardar o Cancelar): el artículo en el centro de la pantalla
+function plusEdCentrar(bloque) {
+  try { const x = document.activeElement; if (x && x !== document.body && bloque.contains(x) && x.blur) x.blur(); } catch (e) {}
+  const hacer = () => {
+    if (!bloque.isConnected) return plusEdParar();
+    const { arriba, abajo } = plusEdVisible(), r = bloque.getBoundingClientRect();
+    const d = r.height > abajo - arriba - 16 ? r.top - 8 - arriba : (r.top + r.bottom) / 2 - (arriba + abajo) / 2;
+    if (Math.abs(d) > 1) window.scrollBy(0, d);
+  };
+  plusEdOir(hacer, [60, 200, 400, 650, 900]);
+}
 // el recuadro para cambiar el precio o el uso (dentro de la fila del articulo)
 function plusEditor(caja, c, a, que, alTerminar) {
+  const bloque = caja.closest(".pu-art-bloque") || caja;   // (V1.5) el artículo entero (nombre + recuadro)
   const d = plusDatos(c, a) || {};
   const num = t => plusNumero(t);
   const cifra = n => n == null ? "" : String(n).replace(".", ",");
@@ -5424,7 +5496,7 @@ function plusEditor(caja, c, a, que, alTerminar) {
   caja.className = "pu-caja pu-editor " + (que === "precio" ? "pu-caja-eur" : "pu-caja-uso");
   caja.replaceChildren(el("div", { class: "pu-ed" }, el("b", { class: "pu-ed-titulo" }, que === "precio" ? "Cambiar precio" : "Cambiar uso"),
     ...campos, aviso, el("div", { class: "pu-ed-fila" }, cancelar, guardar)));
-  cancelar.addEventListener("click", ev => { ev.stopPropagation(); alTerminar(""); });
+  cancelar.addEventListener("click", ev => { ev.stopPropagation(); alTerminar(""); plusEdCentrar(bloque); });
   guardar.addEventListener("click", async ev => {
     ev.stopPropagation();
     const x = { id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7), fecha: new Date().toISOString(),
@@ -5441,14 +5513,17 @@ function plusEditor(caja, c, a, que, alTerminar) {
       if (!x.uso) { aviso.textContent = "Escribe para qué sirve."; return; }
     }
     guardar.disabled = cancelar.disabled = true; aviso.textContent = "Guardando…";
+    plusEdCentrar(bloque);   // (V1.5) se quita el teclado y el artículo queda en el centro
     const l = plusCambios(); l.push(x); plusGuardarCambios(l);
     if (!plusEnlace()) await plusPedirEnlace();
     const ok = plusEnlace() ? await plusSubirCambios() : false;
     alTerminar(ok ? "✓ Guardado. Tu Excel lo trae solo cuando lo abras en el ordenador."
       : plusEnlace() ? "✓ Guardado en el iPhone. Se manda a tu hoja de Google en cuanto haya internet."
       : "✓ Guardado en el iPhone. Falta pegar el enlace de tu hoja de Google (te lo pedirá la próxima vez).");
+    plusEdCentrar(bloque);   // (V1.5) con el aviso verde ya puesto, el artículo sigue en el centro
   });
-  setTimeout(() => { try { (p2 || uso).focus(); } catch (e) {} }, 50);
+  // (V1.5) sin que el iPhone mueva la pantalla a su manera: la colocamos nosotros, entera encima del teclado
+  setTimeout(() => { try { (p2 || uso).focus({ preventScroll: true }); } catch (e) {} plusEdColocar(bloque, caja); }, 50);
 }
 // iPhone: al abrir la app (y al volver a ella) se manda lo pendiente y se trae lo de Google
 if (!PLUS_PC) {
