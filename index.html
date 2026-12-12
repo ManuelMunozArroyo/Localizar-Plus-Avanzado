@@ -983,7 +983,7 @@ body.en-precio-uso:has(#pararVoz:not(.oculto)) main{padding-bottom:134px}
     <label class="interruptor interruptor-2 interruptor-fotos"><span>Decir comentario en fotos</span><input type="checkbox" id="vozFotos"></label>
     <label class="interruptor interruptor-2 interruptor-voz"><span>Voz en ubicaciones y artículos</span><input type="checkbox" id="conVoz"></label>
     <label class="interruptor interruptor-2 interruptor-aviso"><span>Avisar si hay cambios pendientes</span><input type="checkbox" id="avisoCambios"></label>
-    <p class="suave version-app" style="text-align:center;font-size:13px;margin:12px 0 0">Localizador Plus+ V1.5 · iPhone</p>
+    <p class="suave version-app" style="text-align:center;font-size:13px;margin:12px 0 0">Localizador Plus+ V1.6 · iPhone</p>
     <div class="fila-volver">
       <button class="boton verde" id="cerrarAjustes">Volver</button>
       <button class="boton burdeos" id="seguirInstr" type="button">Seguir</button>
@@ -3612,6 +3612,11 @@ function enviarBusquedaYa() {
   callar(); preguntar(t, "texto");
 }
 $("buscar").addEventListener("click", enviarBusqueda);
+// (V1.6) en «Precio y uso» del iPhone, Buscar con el cuadro vacío pone el cuadro a escribir
+$("buscar").addEventListener("click", ev => {
+  if (PLUS_PC || !document.body.classList.contains("en-precio-uso") || $("entrada").value.trim()) return;
+  ev.stopImmediatePropagation(); try { $("entrada").focus(); } catch (e) {}
+}, true);
 
 
 
@@ -4809,9 +4814,12 @@ function pintarPrecioUso(filtro) {
   // tal cual y, al levantar el dedo, se pone el cuadro a escribir.
   if (!PLUS_PC) {
     const campo = $("entrada"); let x0 = null, y0 = 0, movido = false;
+    // (V1.6) también el botón Buscar con el cuadro vacío: pone el cuadro a escribir (antes no hacía nada)
+    const boton = $("buscar");
+    const esDeBuscar = t => t === campo || (t && boton.contains(t) && !campo.value.trim());
     addEventListener("touchstart", e => {
       x0 = null;
-      if (!enPU() || e.target !== campo || document.activeElement === campo || !e.touches || e.touches.length !== 1) return;
+      if (!enPU() || !esDeBuscar(e.target) || document.activeElement === campo || !e.touches || e.touches.length !== 1) return;
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; movido = false;
       e.stopPropagation();
     }, { capture: true, passive: true });
@@ -4820,11 +4828,13 @@ function pintarPrecioUso(filtro) {
       if (Math.abs(e.touches[0].clientX - x0) > 10 || Math.abs(e.touches[0].clientY - y0) > 10) movido = true;
       e.stopPropagation();
     }, { capture: true, passive: true });
+    // (V1.6) el toque es nuestro: si la lista aún se movía después de deslizar, el iPhone se lo quedaba
+    // para pararla y no abría el teclado (había que tocar 2 o 3 veces). Ahora se abre al primero.
     addEventListener("touchend", e => {
       if (x0 === null) return;
       x0 = null; e.stopPropagation();
-      if (!movido && enPU()) { try { campo.focus(); } catch (er) {} }
-    }, { capture: true, passive: true });
+      if (!movido && enPU()) { if (e.cancelable) e.preventDefault(); try { campo.focus(); } catch (er) {} }
+    }, { capture: true, passive: false });
     addEventListener("touchcancel", () => { x0 = null; }, { capture: true, passive: true });
   }
 })();
@@ -5246,7 +5256,7 @@ async function plusEnviarDrive() {
   if (!sin.length) return;
   const f = new Date(), dd = n => String(n).padStart(2, "0");
   const nombre = `Plus+ pendientes iPhone ${f.getFullYear()}-${dd(f.getMonth() + 1)}-${dd(f.getDate())} ${dd(f.getHours())}-${dd(f.getMinutes())}-${dd(f.getSeconds())}.json`;
-  const texto = JSON.stringify({ app: "Localizador Plus+", version: "V1.5", articulos: sin.map(({ enviado, ...x }) => x) }, null, 1);
+  const texto = JSON.stringify({ app: "Localizador Plus+", version: "V1.6", articulos: sin.map(({ enviado, ...x }) => x) }, null, 1);
   let ok = false;
   try {
     const archivo = new File([texto], nombre, { type: "application/json" });
@@ -5434,39 +5444,31 @@ function plusEdOir(hacer, tiempos) {
   for (const ms of tiempos) plusEdEsperas.push(setTimeout(hacer, ms));
   plusEdEsperas.push(setTimeout(plusEdParar, tiempos[tiempos.length - 1] + 50));
 }
-// al abrir: el recuadro entero, pegado encima del teclado
-function plusEdColocar(bloque, caja) {
-  const fila = bloque.querySelector(".pu-fila") || bloque;
-  const hacer = () => {
-    if (!caja.isConnected || !caja.classList.contains("pu-editor")) return plusEdParar();
-    const { arriba, abajo } = plusEdVisible(), m = 8, sitio = abajo - arriba;
-    const vv = window.visualViewport, conTeclado = vv && vv.height < innerHeight - 120;
-    const rc = caja.getBoundingClientRect();
-    const todo = rc.bottom - fila.getBoundingClientRect().top;      // nombre del artículo + recuadro
-    let d = 0;
-    if (rc.height + 4 > sitio) d = rc.top - 2 - arriba;              // no cabe entero: que se vea desde arriba
-    else if (conTeclado && todo + 2 * m > sitio && todo - 6 <= sitio) d = rc.bottom + 2 - abajo;          // justo: con el nombre (su margen de arriba puede quedar debajo)
-    else if (conTeclado) d = rc.bottom + Math.min(m, (sitio - rc.height) / 2) - abajo;                    // pegado encima del teclado
-    else if (rc.bottom + m > abajo) d = rc.bottom + m - abajo;         // sin teclado todavía: que no quede tapado
-    else if (fila.getBoundingClientRect().top < arriba) d = Math.max(rc.bottom + m - abajo, fila.getBoundingClientRect().top - m - arriba);
-    if (Math.abs(d) > 1) window.scrollBy(0, d);
-  };
-  plusEdOir(hacer, [80, 250, 450, 700, 1000, 1400]);
+// (V1.6, Manuel 12/12/2026) Al pulsar el lápiz, el artículo sube arriba del todo: la raya de encima
+// del artículo queda justo debajo de la hora. Se hace UNA vez, al pulsar; al salir el teclado no se
+// mueve nada. Al Guardar o Cancelar, la pantalla vuelve a donde estaba antes de pulsar el lápiz.
+function plusEdArribaHora() {   // lo que ocupa la franja de la hora (arriba del todo)
+  try {
+    const p = document.createElement("div");
+    p.style.cssText = "position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none";
+    document.body.append(p); const h = p.getBoundingClientRect().height; p.remove(); return h || 0;
+  } catch (e) { return 0; }
 }
-// al cerrar (Guardar o Cancelar): el artículo en el centro de la pantalla
-function plusEdCentrar(bloque) {
+function plusEdSubir(bloque) {
+  plusEdParar();
+  const vv = window.visualViewport, arriba = (vv ? vv.offsetTop : 0) + plusEdArribaHora();
+  const d = bloque.getBoundingClientRect().top - 1 - (arriba + 3);   // la raya (1 px encima del artículo), 3 px bajo la hora
+  if (Math.abs(d) > 0.5) window.scrollBy(0, d);
+}
+function plusEdVolver(bloque, y) {
   try { const x = document.activeElement; if (x && x !== document.body && bloque.contains(x) && x.blur) x.blur(); } catch (e) {}
-  const hacer = () => {
-    if (!bloque.isConnected) return plusEdParar();
-    const { arriba, abajo } = plusEdVisible(), r = bloque.getBoundingClientRect();
-    const d = r.height > abajo - arriba - 16 ? r.top - 8 - arriba : (r.top + r.bottom) / 2 - (arriba + abajo) / 2;
-    if (Math.abs(d) > 1) window.scrollBy(0, d);
-  };
+  const hacer = () => { if (Math.abs(scrollY - y) > 0.5) window.scrollTo(0, y); };
   plusEdOir(hacer, [60, 200, 400, 650, 900]);
 }
 // el recuadro para cambiar el precio o el uso (dentro de la fila del articulo)
 function plusEditor(caja, c, a, que, alTerminar) {
   const bloque = caja.closest(".pu-art-bloque") || caja;   // (V1.5) el artículo entero (nombre + recuadro)
+  const yAntes = scrollY;                                   // (V1.6) donde estabas antes de pulsar el lápiz
   const d = plusDatos(c, a) || {};
   const num = t => plusNumero(t);
   const cifra = n => n == null ? "" : String(n).replace(".", ",");
@@ -5479,11 +5481,7 @@ function plusEditor(caja, c, a, que, alTerminar) {
     vp = el("input", { type: "checkbox" }); vp.checked = !!d.vp;
     const poner = () => { p2.disabled = pn.disabled = vp.checked; };
     vp.addEventListener("change", poner); poner();
-    // (V1.1) el precio que ya hay se selecciona al tocarlo: lo que escribas lo sustituye (40 + 45 no da 4045)
-    for (const c of [p2, pn]) {
-      plusSustituirAlEscribir(c, () => !c.dataset.tocado && c.value !== "");
-      c.addEventListener("input", () => { c.dataset.tocado = "1"; });
-    }
+    // (V1.6, Manuel) el número ya NO se marca: el cursor queda al final, parpadeando
     campos.push(el("label", { class: "pu-ed-et" }, "2.ª mano (€)"), p2, el("label", { class: "pu-ed-et" }, "Nuevo (€)"), pn,
       el("label", { class: "pu-ed-vp" }, vp, el("span", {}, "Valor personal (sin precio)")));
   } else {
@@ -5496,7 +5494,7 @@ function plusEditor(caja, c, a, que, alTerminar) {
   caja.className = "pu-caja pu-editor " + (que === "precio" ? "pu-caja-eur" : "pu-caja-uso");
   caja.replaceChildren(el("div", { class: "pu-ed" }, el("b", { class: "pu-ed-titulo" }, que === "precio" ? "Cambiar precio" : "Cambiar uso"),
     ...campos, aviso, el("div", { class: "pu-ed-fila" }, cancelar, guardar)));
-  cancelar.addEventListener("click", ev => { ev.stopPropagation(); alTerminar(""); plusEdCentrar(bloque); });
+  cancelar.addEventListener("click", ev => { ev.stopPropagation(); alTerminar(""); plusEdVolver(bloque, yAntes); });
   guardar.addEventListener("click", async ev => {
     ev.stopPropagation();
     const x = { id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7), fecha: new Date().toISOString(),
@@ -5513,17 +5511,20 @@ function plusEditor(caja, c, a, que, alTerminar) {
       if (!x.uso) { aviso.textContent = "Escribe para qué sirve."; return; }
     }
     guardar.disabled = cancelar.disabled = true; aviso.textContent = "Guardando…";
-    plusEdCentrar(bloque);   // (V1.5) se quita el teclado y el artículo queda en el centro
+    plusEdVolver(bloque, yAntes);   // (V1.6) se quita el teclado y vuelve a donde estabas
     const l = plusCambios(); l.push(x); plusGuardarCambios(l);
     if (!plusEnlace()) await plusPedirEnlace();
     const ok = plusEnlace() ? await plusSubirCambios() : false;
     alTerminar(ok ? "✓ Guardado. Tu Excel lo trae solo cuando lo abras en el ordenador."
       : plusEnlace() ? "✓ Guardado en el iPhone. Se manda a tu hoja de Google en cuanto haya internet."
       : "✓ Guardado en el iPhone. Falta pegar el enlace de tu hoja de Google (te lo pedirá la próxima vez).");
-    plusEdCentrar(bloque);   // (V1.5) con el aviso verde ya puesto, el artículo sigue en el centro
+    plusEdVolver(bloque, yAntes);   // (V1.6) con el aviso verde ya puesto, sigue donde estabas
   });
-  // (V1.5) sin que el iPhone mueva la pantalla a su manera: la colocamos nosotros, entera encima del teclado
-  setTimeout(() => { try { (p2 || uso).focus({ preventScroll: true }); } catch (e) {} plusEdColocar(bloque, caja); }, 50);
+  // (V1.6) el artículo arriba del todo y, en el mismo toque del lápiz, a escribir (así el iPhone saca el teclado
+  // a la primera), con el cursor al final; al salir el teclado no se mueve nada
+  plusEdSubir(bloque);
+  const campo = p2 || uso;
+  try { campo.focus({ preventScroll: true }); const n = campo.value.length; campo.setSelectionRange(n, n); } catch (e) {}
 }
 // iPhone: al abrir la app (y al volver a ella) se manda lo pendiente y se trae lo de Google
 if (!PLUS_PC) {
